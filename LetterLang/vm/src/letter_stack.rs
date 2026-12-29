@@ -4,6 +4,7 @@ use crate::eval_err::EvaluationErr::*;
 
 const LIMIT: usize = 512;
 
+// TODO: Use the Cow idiom since values may be owned by the constant pool or created on-the-fly.
 #[derive(Debug)]
 pub struct LetterStack {
     pub buffer: Box<[LetterValue]>,

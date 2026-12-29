@@ -10,13 +10,13 @@ pub const OP_SUB:   u8 = 3;
 pub const OP_MULT:  u8 = 4;
 pub const OP_DIV:   u8 = 5;
 
-pub struct Evaluator<'a> {
+pub struct Evaluator {
     pub byte_code: Vec<u8>,
-    pub constant_pool: Vec<&'a LetterValue>,
+    pub constant_pool: Vec<LetterValue>,
     pub stack: LetterStack,
 }
 
-impl<'a> Evaluator<'a> {
+impl Evaluator {
     pub fn eval(&mut self) -> Result<LetterValue, EvaluationErr> {
         if self.byte_code.is_empty() { return Ok(LetterValue::None) }
 
@@ -29,19 +29,19 @@ impl<'a> Evaluator<'a> {
 
             ic = ic + 1;
             match opcode {
-                OP_HALT => { return self.stack.pop(); },
+                OP_HALT  => { return self.stack.pop(); },
                 OP_CONST => {
                     let constant_index = self.byte_code[ic];
-                    let constant = self.constant_pool[constant_index as usize];
+                    let constant = &self.constant_pool[constant_index as usize];
 
-                    self.stack.push(constant)?;
+                    self.stack.push(&constant)?;
                     ic = ic + 1;
                 },
                 OP_ADD  => { self.binary_op_number(|op1, op2| op1 + op2)?; }
                 OP_SUB  => { self.binary_op_number(|op1, op2| op1 - op2)?; }
                 OP_MULT => { self.binary_op_number(|op1, op2| op1 * op2)?; }
                 OP_DIV  => { self.binary_op_number(|op1, op2| op1 / op2)?; }
-                _ => panic!("Invalid opcode {}", opcode),
+                _       => return Err(EvaluationErr::InvalidOpCode(opcode)),
             }
         };
     }
