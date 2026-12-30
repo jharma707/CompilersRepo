@@ -2,13 +2,11 @@
 
 module Backend.ByteCode where
 
-import Data.Word
-import Data.Text
 import TextShow
 
 data ByteCodeOp
   = Const
-  | ConstIndex Word8
+  | ConstIndex Int
   | Add
   | Sub
   | Mult
@@ -19,10 +17,10 @@ data ByteCodeOp
 type ByteCode = [ByteCodeOp]
 
 instance TextShow ByteCodeOp where
-  showb Const          = showb ("CONST" :: Text)
+  showb Const          = fromText "CONST"
   showb (ConstIndex w) = showb w
-  showb Add            = showb ("ADD" :: Text)
-  showb Sub            = showb ("SUB" :: Text)
-  showb Mult           = showb ("MULT" :: Text)
-  showb Div            = showb ("DIV" :: Text)
-  showb Halt           = showb ("HALT" :: Text)
+  showb Add            = fromText "ADD"
+  showb Sub            = fromText "SUB"
+  showb Mult           = fromText "MULT"
+  showb Div            = fromText "DIV"
+  showb Halt           = fromText "HALT"

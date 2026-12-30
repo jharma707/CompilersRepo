@@ -1,6 +1,8 @@
-OUTPUT_DIR:=byte_code
+SUBDIR := compiler
+OUT    := byte_code/main.li
 
 .PHONY: compile
+
 compile:
-	mkdir ${OUTPUT_DIR}
-	./cabal run -- -outputDir ${OUTPUT_DIR}
+	@mkdir -p $(dir $(OUT))
+	cabal --project-dir=$(SUBDIR) run -v0 $(SUBDIR) > $(OUT)

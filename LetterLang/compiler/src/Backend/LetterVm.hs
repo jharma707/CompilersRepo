@@ -1,4 +1,4 @@
-module Backend.LetterVm ( astToByteCode , ConstantPool , Env) where
+module Backend.LetterVm ( astToByteCode , ByteCodeData(..), ConstantPool , Env) where
 
 import Ast
 import Backend.ByteCode
@@ -7,10 +7,9 @@ import qualified Data.Text as T
 import Backend.LetterValue
 import Control.Arrow
 import Data.Tuple
-import Data.Word
 
 type Env = [(T.Text, LetterValue)]
-type ConstantPool = [(Word8, LetterValue)]
+type ConstantPool = [(Int, LetterValue)]
 
 data ByteCodeData = ByteCodeData
   { constants :: ConstantPool
@@ -27,13 +26,13 @@ astToByteCode ast env = compile ast env $ ByteCodeData { constants = [], byteCod
 
 -- implementation is very slow (quadratic time).
 -- TODO: use to a growable vector instead.
-findConstant :: LetterValue -> ConstantPool -> Maybe Word8
+findConstant :: LetterValue -> ConstantPool -> Maybe Int
 findConstant v = fmap swap >>> lookup v
 
 addConstant :: LetterValue -> ConstantPool -> ConstantPool
 addConstant = helper 0 where
   helper i v (p:ps) = p : helper (i+1) v ps
-  helper i v []     = [(fromIntegral i, v)]
+  helper i v []     = [(i, v)]
 
 byteCodeWithVal :: LetterValue -> ByteCodeData -> ByteCodeData
 byteCodeWithVal v bcd =
@@ -42,6 +41,6 @@ byteCodeWithVal v bcd =
         let newConstants = addConstant v (constants bcd)
          in bcd
            { constants = newConstants
-           , byteCode  = byteCode bcd ++ [Const, ConstIndex $ fromIntegral $ (length newConstants - 1)]
+           , byteCode  = byteCode bcd ++ [Const, ConstIndex $ (length newConstants - 1)]
            }
       Just i  -> bcd { byteCode = byteCode bcd ++ [Const, ConstIndex i] }
