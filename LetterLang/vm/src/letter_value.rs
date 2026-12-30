@@ -33,3 +33,20 @@ pub fn letter_object(o: LetterObject) -> LetterValue {
 pub fn letter_string_value(s: &str) -> LetterValue {
     letter_object(letter_string(s))
 }
+
+pub fn as_lstring(v: &LetterValue) -> Option<&Arc<str>> {
+    if let LetterValue::Object(r) = v &&
+        let LetterObject::LString(s1) = r.as_ref() {
+        Some(s1)
+    } else {
+        None
+    }
+}
+
+pub fn as_lnumber(v: &LetterValue) -> Option<i32> {
+    if let LetterValue::Number(i) = v {
+        Some(*i)
+    } else {
+        None
+    }
+}

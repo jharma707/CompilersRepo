@@ -1,7 +1,9 @@
+use crate::letter_value::LetterValue;
+
 #[derive(Debug)]
 pub enum EvaluationErr {
     StackOverflow(&'static str),
     StackUnderflow(&'static str),
-    NotANumber,
     InvalidOpCode(u8),
+    InvalidBinaryOperands(LetterValue, LetterValue),
 }

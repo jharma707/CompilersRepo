@@ -50,12 +50,15 @@ library
 
     exposed-modules:  Parser
                     , Ast
-                    , Backend.TreeWalkInterpreter
+                    , Backend.LetterVm
+                    , Backend.LetterValue
+                    , Backend.ByteCode
                     , Printers.SExpr
 
     build-depends:    base   >= 4.20.2.0
                     , parsec >= 3.1.18.0
-                    , text   >= 2.1.4
+                    , text >= 2.1.4
+                    , text-show >= 3.11.4
 
     default-language: GHC2024
 
@@ -96,6 +99,7 @@ executable LetterLang
     build-depends:
         base >= 4.20.2.0,
         text >= 2.1.4,
+        text-show >= 3.11.4,
         parsec >= 3.1.18.0,
         LetterLang
 

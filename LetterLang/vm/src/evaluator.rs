@@ -1,14 +1,7 @@
-use crate::letter_value::LetterValue;
+use crate::letter_value::*;
 use crate::letter_stack::LetterStack;
 use crate::eval_err::EvaluationErr;
-use crate::eval_err::EvaluationErr::*;
-
-pub const OP_HALT:  u8 = 0;
-pub const OP_CONST: u8 = 1;
-pub const OP_ADD:   u8 = 2;
-pub const OP_SUB:   u8 = 3;
-pub const OP_MULT:  u8 = 4;
-pub const OP_DIV:   u8 = 5;
+use crate::byte_code::*;
 
 pub struct Evaluator {
     pub byte_code: Vec<u8>,
@@ -25,7 +18,8 @@ impl Evaluator {
 
         loop {
             let opcode = self.byte_code[ic]; // TODO: make a READ_BYTE macro
-            dbg!(opcode);
+            let opcode_name = opcode_to_name(opcode).unwrap();
+            dbg!(opcode_name);
 
             ic = ic + 1;
             match opcode {
@@ -37,26 +31,54 @@ impl Evaluator {
                     self.stack.push(&constant)?;
                     ic = ic + 1;
                 },
-                OP_ADD  => { self.binary_op_number(|op1, op2| op1 + op2)?; }
-                OP_SUB  => { self.binary_op_number(|op1, op2| op1 - op2)?; }
-                OP_MULT => { self.binary_op_number(|op1, op2| op1 * op2)?; }
-                OP_DIV  => { self.binary_op_number(|op1, op2| op1 / op2)?; }
+                OP_ADD  => {
+                    let (v1, v2) = self.pop_binop()?;
+
+                    if let Some(n1) = as_lnumber(&v1) && let Some(n2) = as_lnumber(&v2) {
+                        self.binary_op_number(n1, n2, |op1, op2| op1 + op2)?;
+                    } else if let Some(s1) = as_lstring(&v1) && let Some(s2) = as_lstring(&v2) {
+                        self.str_append(s1, s2)?;
+                    } else {
+                        return Err(EvaluationErr::InvalidBinaryOperands(v1, v2))
+                    }
+                }
+                OP_SUB  => { self.eval_numbers(|op1, op2| op1 - op2)?; }
+                OP_MULT => { self.eval_numbers(|op1, op2| op1 * op2)?; }
+                OP_DIV  => { self.eval_numbers(|op1, op2| op1 / op2)?; }
                 _       => return Err(EvaluationErr::InvalidOpCode(opcode)),
             }
         };
     }
 
-    fn binary_op_number<F>(&mut self, f: F) -> Result<LetterValue, EvaluationErr>
+    fn binary_op_number<F>(&mut self, v1: i32, v2: i32, f: F) -> Result<LetterValue, EvaluationErr>
         where F: FnOnce(i32, i32) -> i32
     {
-        let LetterValue::Number(op2) = self.stack.pop()? else {
-            return Err(NotANumber)
-        };
-        let LetterValue::Number(op1) = self.stack.pop()? else {
-            return Err(NotANumber)
-        };
-        let result = LetterValue::Number(f(op1, op2));
+        let result = LetterValue::Number(f(v1, v2));
         self.stack.push(&result)?;
         Ok(result)
+    }
+
+    fn eval_numbers<F>(&mut self, f: F) -> Result<LetterValue, EvaluationErr>
+        where F: FnOnce(i32, i32) -> i32
+    {
+        let (v1, v2) = self.pop_binop()?;
+
+        if let Some(n1) = as_lnumber(&v1) && let Some(n2) = as_lnumber(&v2) {
+            return self.binary_op_number(n1, n2, f);
+        } else {
+            return Err(EvaluationErr::InvalidBinaryOperands(v1, v2))
+        }
+    }
+
+    fn str_append(&mut self, v1: &str, v2: &str) -> Result<LetterValue, EvaluationErr> {
+        let result = letter_string_value(&format!("{}{}", v1, v2));
+        self.stack.push(&result)?;
+        Ok(result)
+    }
+
+    fn pop_binop(&mut self) -> Result<(LetterValue, LetterValue), EvaluationErr> {
+        let v2 = self.stack.pop()?;
+        let v1 = self.stack.pop()?;
+        Ok((v1, v2))
     }
 }
