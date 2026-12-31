@@ -1,4 +1,8 @@
-module Backend.LetterVm ( astToByteCode , ByteCodeData(..), ConstantPool , Env) where
+module Backend.LetterVm
+  ( astToByteCode
+  , ByteCodeData(..)
+  , ConstantPool
+  ) where
 
 import Ast
 import Backend.ByteCode
@@ -17,22 +21,30 @@ data ByteCodeData = ByteCodeData
   } deriving (Show)
 
 astToByteCode :: LetterAst -> Env -> ByteCodeData
-astToByteCode ast env = compile ast env $ ByteCodeData { constants = [], byteCode = [] } where
-  compile (LetterProgram p) env bcd        = compile p env bcd
+astToByteCode ast env = reverseBcd $ compile ast env $ emptyBcd where
+  compile (LetterProgram p) env bcd =
+    let program = compile p env bcd
+     in program { byteCode = Halt : byteCode program }
   compile (LetterNumber n) _ bcd           = byteCodeWithVal (VNum n) bcd
   compile (LetterString s) _ bcd           = byteCodeWithVal (VString s) bcd
   compile (LetterStatements stmts) env bcd = foldl (\acc stmt -> compile stmt env acc) bcd stmts
   compile _ _ bcd = bcd
 
--- implementation is very slow (quadratic time).
--- TODO: use to a growable vector instead.
 findConstant :: LetterValue -> ConstantPool -> Maybe Int
 findConstant v = fmap swap >>> lookup v
 
 addConstant :: LetterValue -> ConstantPool -> ConstantPool
-addConstant = helper 0 where
-  helper i v (p:ps) = p : helper (i+1) v ps
-  helper i v []     = [(i, v)]
+addConstant v []     = [(0, v)]
+addConstant v (p:ps) = (fst p + 1, v) : p : ps
+
+emptyBcd :: ByteCodeData
+emptyBcd = ByteCodeData { constants = [], byteCode = [] }
+
+reverseBcd :: ByteCodeData -> ByteCodeData
+reverseBcd bcd = ByteCodeData
+  { constants = reverse $ constants bcd
+  , byteCode  = reverse $ byteCode bcd
+  }
 
 byteCodeWithVal :: LetterValue -> ByteCodeData -> ByteCodeData
 byteCodeWithVal v bcd =
@@ -41,6 +53,6 @@ byteCodeWithVal v bcd =
         let newConstants = addConstant v (constants bcd)
          in bcd
            { constants = newConstants
-           , byteCode  = byteCode bcd ++ [Const, ConstIndex $ (length newConstants - 1)]
+           , byteCode  = [ConstIndex $ fst $ head newConstants, Const] ++ byteCode bcd
            }
-      Just i  -> bcd { byteCode = byteCode bcd ++ [Const, ConstIndex i] }
+      Just i  -> bcd { byteCode = [ConstIndex i, Const] ++ byteCode bcd }

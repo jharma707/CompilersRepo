@@ -75,11 +75,11 @@ test-suite LetterLangTests
 
     -- Dependencies: include your local library, tasty, and tasty-hunit
     build-depends:
-        base,
-        LetterLang,
-        parsec >= 3.1.18.0,
-        text >= 2.1.4,
-        hspec >= 2.11.17
+          base
+        , LetterLang
+        , parsec >= 3.1.18.0
+        , text >= 2.1.4
+        , hspec >= 2.11.17
 
     default-language: GHC2024
 
@@ -98,12 +98,12 @@ executable LetterLang
 
     -- Other library packages from which modules are imported.
     build-depends:
-        base >= 4.20.2.0,
-        text >= 2.1.4,
-        text-show >= 3.11.4,
-        text-builder >= 1.0.0.6,
-        parsec >= 3.1.18.0,
-        LetterLang
+          base >= 4.20.2.0
+        , text >= 2.1.4
+        , text-show >= 3.11.4
+        , text-builder >= 1.0.0.6
+        , parsec >= 3.1.18.0
+        , LetterLang
 
     -- Directories containing source files.
     hs-source-dirs:   app

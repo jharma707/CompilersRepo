@@ -23,7 +23,7 @@ emitCode bcd = TB.toText $
   <> formatConstants (constants bcd)
   <> TB.text "\n\ncode:\n"
   <> TB.intercalateMap newline (toBuilder >>> (indent <>)) (byteCode bcd)
-  <> TB.text "\n"
+  <> newline
 
 formatConstants :: ConstantPool -> TB.TextBuilder
 formatConstants = TB.intercalateMap newline constantline where

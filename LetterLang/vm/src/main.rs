@@ -3,20 +3,30 @@ mod letter_value;
 mod letter_stack;
 mod eval_err;
 mod byte_code;
+mod byte_code_parser;
 
-use self::byte_code::*;
+use self::byte_code_parser::{parse_byte_code};
 use self::evaluator::*;
 use self::letter_stack::LetterStack;
 use self::letter_value::*;
 use self::eval_err::EvaluationErr::*;
 
+use std::env;
+use std::fs;
+
 fn main() {
+    let args: Vec<String> = env::args().collect();
+    if args.len() != 2 {
+        panic!("Argument to VM must contain a file to execute.");
+    }
+
+    let byte_code_file = &args[1];
+    let byte_code_data = parse_byte_code(&fs::read_to_string(byte_code_file).expect("Could not open file."))
+        .unwrap();
+
     let mut evaluator = Evaluator {
-        byte_code: vec![OP_CONST, 0, OP_CONST, 1, OP_ADD, OP_HALT], // TODO: turn into a byte code parser
-        constant_pool: vec![
-            letter_string_value("Hello, "),
-            letter_string_value("world!"),
-        ],
+        byte_code: byte_code_data.byte_code,
+        constant_pool: byte_code_data.constants,
         stack: LetterStack::new(),
     };
 

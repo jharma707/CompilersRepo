@@ -7,24 +7,24 @@ pub const OP_DIV:   u8 = 5;
 
 pub fn opcode_to_name(opcode: u8) -> Option<&'static str> {
     match opcode {
-        0 => Some("Halt"),
-        1 => Some("Const"),
-        2 => Some("Add"),
-        3 => Some("Sub"),
-        4 => Some("Mult"),
-        5 => Some("Div"),
-        _ => None,
+        OP_HALT  => Some("HALT"),
+        OP_CONST => Some("CONST"),
+        OP_ADD   => Some("ADD"),
+        OP_SUB   => Some("SUB"),
+        OP_MULT  => Some("MULT"),
+        OP_DIV   => Some("DIV"),
+        _        => None,
     }
 }
 
 pub fn name_to_opcode(name: &str) -> Option<u8> {
     match name {
-        "Halt"  => Some(OP_HALT),
-        "Const" => Some(OP_CONST),
-        "Add"   => Some(OP_ADD),
-        "Sub"   => Some(OP_SUB),
-        "Mult"  => Some(OP_MULT),
-        "Div"   => Some(OP_DIV),
+        "HALT"  => Some(OP_HALT),
+        "CONST" => Some(OP_CONST),
+        "ADD"   => Some(OP_ADD),
+        "SUB"   => Some(OP_SUB),
+        "MULT"  => Some(OP_MULT),
+        "DIV"   => Some(OP_DIV),
         _       => None,
     }
 }

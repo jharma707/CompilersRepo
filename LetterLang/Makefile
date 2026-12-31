@@ -1,8 +1,12 @@
-SUBDIR := compiler
-OUT    := byte_code/main.li
+COMPILER := compiler
+VM       := vm
+OUT      := main.li
 
 .PHONY: compile
-
 compile:
 	@mkdir -p $(dir $(OUT))
-	cabal --project-dir=$(SUBDIR) run -v0 $(SUBDIR) > $(OUT)
+	cabal --project-dir=$(COMPILER) run -v0 $(COMPILER) > $(OUT)
+
+.PHONY: run
+run:
+	cargo run --manifest-path ./$(VM)/Cargo.toml -- $(OUT)

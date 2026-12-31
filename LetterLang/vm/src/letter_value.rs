@@ -22,6 +22,16 @@ impl fmt::Display for LetterObject {
     }
 }
 
+pub fn to_letter_value(s: &str) -> Option<LetterValue> {
+    if let Ok(num) = s.parse::<i32>() {
+        Some(LetterValue::Number(num))
+    } else if s.starts_with("\"") && s.ends_with("\"") {
+        Some(letter_string_value(s.strip_prefix("\"").unwrap().strip_suffix("\"").unwrap()))
+    } else {
+        None
+    }
+}
+
 pub fn letter_string(s: &str) -> LetterObject {
     LetterObject::LString(Arc::from(s))
 }
