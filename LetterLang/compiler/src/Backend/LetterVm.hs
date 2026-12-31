@@ -25,9 +25,18 @@ astToByteCode ast env = reverseBcd $ compile ast env $ emptyBcd where
   compile (LetterProgram p) env bcd =
     let program = compile p env bcd
      in program { byteCode = Halt : byteCode program }
-  compile (LetterNumber n) _ bcd           = byteCodeWithVal (VNum n) bcd
-  compile (LetterString s) _ bcd           = byteCodeWithVal (VString s) bcd
-  compile (LetterStatements stmts) env bcd = foldl (\acc stmt -> compile stmt env acc) bcd stmts
+  compile (LetterNumber n) _ bcd                    = byteCodeWithVal (VNum n) bcd
+  compile (LetterString s) _ bcd                    = byteCodeWithVal (VString s) bcd
+  compile (LetterStatements stmts) env bcd          = foldl (\acc stmt -> compile stmt env acc) bcd stmts
+  compile (LetterBinaryExpr op expr1 expr2) env bcd =
+    let bcd'  = compile expr1 env bcd
+        bcd'' = compile expr2 env bcd'
+     in case op of
+          Plus     -> withBinOp op bcd''
+          Minus    -> withBinOp op bcd''
+          Multiply -> withBinOp op bcd''
+          Divide   -> withBinOp op bcd''
+          _        -> bcd
   compile _ _ bcd = bcd
 
 findConstant :: LetterValue -> ConstantPool -> Maybe Int
@@ -45,6 +54,16 @@ reverseBcd bcd = ByteCodeData
   { constants = reverse $ constants bcd
   , byteCode  = reverse $ byteCode bcd
   }
+
+withBinOp :: BinaryOp -> ByteCodeData -> ByteCodeData
+withBinOp op bcd = bcd { byteCode = binaryOpToByteCode op : byteCode bcd }
+
+binaryOpToByteCode :: BinaryOp -> ByteCodeOp
+binaryOpToByteCode Plus     = Add
+binaryOpToByteCode Minus    = Sub
+binaryOpToByteCode Multiply = Mult
+binaryOpToByteCode Divide   = Div
+binaryOpToByteCode _        = error "Binary operator is not mapped to byte code"
 
 byteCodeWithVal :: LetterValue -> ByteCodeData -> ByteCodeData
 byteCodeWithVal v bcd =

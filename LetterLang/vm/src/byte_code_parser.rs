@@ -31,8 +31,6 @@ pub fn parse_byte_code(bc_str: &str) -> Option<ByteCodeData> {
             constants.push(letter_value);
         }
     }
-    dbg!(&constants);
-    dbg!(&byte_code);
 
     Some(ByteCodeData { byte_code, constants })
 }
