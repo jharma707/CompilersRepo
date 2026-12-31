@@ -10,6 +10,6 @@ An S-Expression based language implemented in Racket.
 * Done: Interpreter
 
 ### LetterLang
-A C-Style language implemented in Haskell. 
+A C-Style language implemented in Haskell with a VM written in Rust.
 * Done: Parser written using the Parsec library.
 * TODO: Create an LLVM backend
