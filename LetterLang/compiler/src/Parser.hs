@@ -251,6 +251,7 @@ toBinaryOp ">=" = return GreaterEq
 toBinaryOp "<"  = return Less
 toBinaryOp ">"  = return Greater
 toBinaryOp "==" = return Equality
+toBinaryOp "!=" = return NotEqual
 toBinaryOp "&&" = return And
 toBinaryOp "||" = return Or
 toBinaryOp oper = parserFail $ "unexpected binary expression: " <> oper

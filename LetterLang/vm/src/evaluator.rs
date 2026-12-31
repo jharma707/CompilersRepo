@@ -3,11 +3,30 @@ use crate::letter_stack::LetterStack;
 use crate::eval_err::EvaluationErr;
 use crate::byte_code::*;
 
+use std::collections::HashMap;
+use std::sync::{LazyLock, Arc};
+
 pub struct Evaluator {
     pub byte_code: Vec<u8>,
     pub constant_pool: Vec<LetterValue>,
     pub stack: LetterStack,
 }
+
+type CmpFn<T> = fn(&T, &T) -> bool;
+
+fn make_ops_map<T: PartialOrd>() -> HashMap<LetterComparison, CmpFn<T>> {
+    HashMap::from([
+        (LetterComparison::Greater,      (|op1, op2| op1 > op2) as CmpFn<T>),
+        (LetterComparison::Less,         (|op1, op2| op1 < op2) as CmpFn<T>),
+        (LetterComparison::GreaterEqual, (|op1, op2| op1 >= op2) as CmpFn<T>),
+        (LetterComparison::LessEqual,    (|op1, op2| op1 <= op2) as CmpFn<T>),
+        (LetterComparison::Equal,        (|op1, op2| op1 == op2) as CmpFn<T>),
+        (LetterComparison::NotEqual,     (|op1, op2| op1 != op2) as CmpFn<T>),
+    ])
+}
+
+static COMPARISON_FUNCTIONS_I32: LazyLock<HashMap<LetterComparison, CmpFn<i32>>> = LazyLock::new(make_ops_map);
+static COMPARISON_FUNCTIONS_STR: LazyLock<HashMap<LetterComparison, CmpFn<Arc<str>>>> = LazyLock::new(make_ops_map);
 
 impl Evaluator {
     pub fn eval(&mut self) -> Result<LetterValue, EvaluationErr> {
@@ -21,7 +40,7 @@ impl Evaluator {
             let opcode_name = opcode_to_name(opcode).unwrap();
             dbg!(opcode_name);
 
-            ic = ic + 1;
+            ic += 1;
             match opcode {
                 OP_HALT  => { return self.stack.pop(); },
                 OP_CONST => {
@@ -29,7 +48,7 @@ impl Evaluator {
                     let constant = &self.constant_pool[constant_index as usize];
 
                     self.stack.push(&constant)?;
-                    ic = ic + 1;
+                    ic += 1;
                 },
                 OP_ADD  => {
                     let (v1, v2) = self.pop_binop()?;
@@ -45,7 +64,26 @@ impl Evaluator {
                 OP_SUB  => { self.eval_numbers(|op1, op2| op1 - op2)?; }
                 OP_MULT => { self.eval_numbers(|op1, op2| op1 * op2)?; }
                 OP_DIV  => { self.eval_numbers(|op1, op2| op1 / op2)?; }
-                _       => return Err(EvaluationErr::InvalidOpCode(opcode)),
+                OP_COMPARE => {
+                    let comp_opcode = self.byte_code[ic];
+                    let Ok(comparison_op) = LetterComparison::try_from(comp_opcode) else {
+                        return Err(EvaluationErr::InvalidComparisonOpcode(comp_opcode));
+                    };
+                    let (v1, v2) = self.pop_binop()?;
+
+                    if let Some(n1) = as_lnumber(&v1) && let Some(n2) = as_lnumber(&v2) {
+                        let comparison_function = COMPARISON_FUNCTIONS_I32.get(&comparison_op).unwrap();
+                        self.binary_op_relation(&n1, &n2, comparison_function)?;
+                    } else if let Some(s1) = as_lstring(&v1) && let Some(s2) = as_lstring(&v2) {
+                        let comparison_function = COMPARISON_FUNCTIONS_STR.get(&comparison_op).unwrap();
+                        self.binary_op_relation(s1, s2, comparison_function)?;
+                    } else {
+                        return Err(EvaluationErr::InvalidBinaryOperands(v1, v2))
+                    }
+
+                    ic += 1;
+                }
+                _ => return Err(EvaluationErr::InvalidOpCode(opcode)),
             }
         };
     }
@@ -54,6 +92,12 @@ impl Evaluator {
         where F: FnOnce(i32, i32) -> i32
     {
         let result = LetterValue::Number(f(v1, v2));
+        self.stack.push(&result)?;
+        Ok(result)
+    }
+
+    fn binary_op_relation<T: PartialOrd>(&mut self, v1: &T, v2: &T, f: &CmpFn<T>) -> Result<LetterValue, EvaluationErr> {
+        let result = LetterValue::Boolean(f(v1, v2));
         self.stack.push(&result)?;
         Ok(result)
     }

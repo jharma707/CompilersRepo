@@ -37,7 +37,7 @@ data LetterAst
 data BinaryOp
   = Plus | Minus | Multiply | Divide
   | Greater | GreaterEq | Less | LessEq
-  | Equality | And | Or
+  | Equality | NotEqual | And | Or
   deriving (Eq)
 
 data UnaryOp = Negative | Negation deriving (Eq)
@@ -52,6 +52,7 @@ instance Show BinaryOp where
   show Less      = "<"
   show LessEq    = "<="
   show Equality  = "=="
+  show NotEqual  = "!="
   show And       = "&&"
   show Or        = "||"
 

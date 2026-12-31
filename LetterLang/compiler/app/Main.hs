@@ -13,7 +13,7 @@ import qualified Data.Text.IO as TIO
 import qualified TextBuilder as TB
 
 main :: IO ()
-main = case parseLetter "\"hello, \" + \"world\";" of
+main = case parseLetter "\"compare\" >= \"compare\";" of
          (Left err) -> print err
          (Right res) -> TIO.putStr $ emitCode $ astToByteCode res []
 

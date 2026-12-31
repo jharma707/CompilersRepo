@@ -11,6 +11,8 @@ data ByteCodeOp
   | Sub
   | Mult
   | Div
+  | Compare
+  | CompareOp Int
   | Halt
   deriving (Show, Eq)
 
@@ -23,4 +25,6 @@ instance TextShow ByteCodeOp where
   showb Sub            = fromText "SUB"
   showb Mult           = fromText "MULT"
   showb Div            = fromText "DIV"
+  showb Compare        = fromText "COMPARE"
+  showb (CompareOp i)  = showb i
   showb Halt           = fromText "HALT"

@@ -31,12 +31,7 @@ astToByteCode ast env = reverseBcd $ compile ast env $ emptyBcd where
   compile (LetterBinaryExpr op expr1 expr2) env bcd =
     let bcd'  = compile expr1 env bcd
         bcd'' = compile expr2 env bcd'
-     in case op of
-          Plus     -> withBinOp op bcd''
-          Minus    -> withBinOp op bcd''
-          Multiply -> withBinOp op bcd''
-          Divide   -> withBinOp op bcd''
-          _        -> bcd
+     in withBinOp op bcd''
   compile _ _ bcd = bcd
 
 findConstant :: LetterValue -> ConstantPool -> Maybe Int
@@ -56,14 +51,20 @@ reverseBcd bcd = ByteCodeData
   }
 
 withBinOp :: BinaryOp -> ByteCodeData -> ByteCodeData
-withBinOp op bcd = bcd { byteCode = binaryOpToByteCode op : byteCode bcd }
+withBinOp op bcd = bcd { byteCode = reverse (binaryOpToByteCode op) ++ byteCode bcd }
 
-binaryOpToByteCode :: BinaryOp -> ByteCodeOp
-binaryOpToByteCode Plus     = Add
-binaryOpToByteCode Minus    = Sub
-binaryOpToByteCode Multiply = Mult
-binaryOpToByteCode Divide   = Div
-binaryOpToByteCode _        = error "Binary operator is not mapped to byte code"
+binaryOpToByteCode :: BinaryOp -> ByteCode
+binaryOpToByteCode Plus      = [Add]
+binaryOpToByteCode Minus     = [Sub]
+binaryOpToByteCode Multiply  = [Mult]
+binaryOpToByteCode Divide    = [Div]
+binaryOpToByteCode Greater   = [Compare, CompareOp 0]
+binaryOpToByteCode Less      = [Compare, CompareOp 1]
+binaryOpToByteCode LessEq    = [Compare, CompareOp 2]
+binaryOpToByteCode GreaterEq = [Compare, CompareOp 3]
+binaryOpToByteCode Equality  = [Compare, CompareOp 4]
+binaryOpToByteCode NotEqual  = [Compare, CompareOp 5]
+binaryOpToByteCode _         = error "Binary operator is not mapped to byte code"
 
 byteCodeWithVal :: LetterValue -> ByteCodeData -> ByteCodeData
 byteCodeWithVal v bcd =

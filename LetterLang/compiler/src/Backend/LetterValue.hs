@@ -8,10 +8,12 @@ import TextShow
 data LetterValue
   = VNum    Integer
   | VString T.Text
+  | VBool   Bool
   | VNone
   deriving (Eq, Show)
 
 instance TextShow LetterValue where
   showb (VNum i)    = showb i
   showb (VString t) = showb t
-  showb VNone       = showb ("" :: T.Text)
+  showb (VBool b)   = showb b
+  showb VNone       = fromText ""

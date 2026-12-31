@@ -6,4 +6,5 @@ pub enum EvaluationErr {
     StackUnderflow(&'static str),
     InvalidOpCode(u8),
     InvalidBinaryOperands(LetterValue, LetterValue),
+    InvalidComparisonOpcode(u8),
 }
