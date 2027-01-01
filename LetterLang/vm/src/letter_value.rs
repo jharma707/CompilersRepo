@@ -93,10 +93,12 @@ pub fn as_lnumber(v: &LetterValue) -> Option<i32> {
     }
 }
 
-pub fn as_lbool(v: &LetterValue) -> Option<bool> {
-    if let LetterValue::Boolean(b) = v {
-        Some(*b)
-    } else {
-        None
+impl LetterValue {
+    pub fn as_lbool(&self) -> Option<bool> {
+        if let LetterValue::Boolean(b) = self {
+            Some(*b)
+        } else {
+            None
+        }
     }
 }

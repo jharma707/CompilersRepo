@@ -13,18 +13,29 @@ data ByteCodeOp
   | Div
   | Compare
   | CompareOp Int
+  | Jump
+  | JumpIfFalse
+  | JumpAddr Int
   | Halt
   deriving (Show, Eq)
 
-type ByteCode = [ByteCodeOp]
-
 instance TextShow ByteCodeOp where
-  showb Const          = fromText "CONST"
-  showb (ConstIndex w) = showb w
-  showb Add            = fromText "ADD"
-  showb Sub            = fromText "SUB"
-  showb Mult           = fromText "MULT"
-  showb Div            = fromText "DIV"
-  showb Compare        = fromText "COMPARE"
-  showb (CompareOp i)  = showb i
-  showb Halt           = fromText "HALT"
+  showb Const           = fromText "CONST"
+  showb (ConstIndex w)  = showb w
+  showb Add             = fromText "ADD"
+  showb Sub             = fromText "SUB"
+  showb Mult            = fromText "MULT"
+  showb Div             = fromText "DIV"
+  showb Compare         = fromText "COMPARE"
+  showb (CompareOp i)   = showb i
+  showb Jump            = fromText "JUMP"
+  showb JumpIfFalse     = fromText "JUMP_IF_FALSE"
+  showb (JumpAddr addr) = showb addr
+  showb Halt            = fromText "HALT"
+
+data ByteCodeInstr = ByteCodeInstr
+  { op   :: ByteCodeOp
+  , addr :: Int
+  } deriving (Show)
+
+type ByteCode = [ByteCodeInstr]

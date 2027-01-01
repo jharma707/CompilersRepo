@@ -36,21 +36,31 @@ impl Evaluator {
         let mut ic = 0;
 
         loop {
-            let opcode = self.byte_code[ic]; // TODO: make a READ_BYTE macro
-            let opcode_name = opcode_to_name(opcode).unwrap();
-            dbg!(opcode_name);
+            let opcode: u8 = self.byte_code[ic];
+            let Some(opcode) = u8_to_opcode(opcode) else {
+                return Err(EvaluationErr::InvalidOpcode(opcode));
+            };
+            dbg!(&opcode);
 
             ic += 1;
             match opcode {
-                OP_HALT  => { return self.stack.pop(); },
-                OP_CONST => {
+                Opcode::Halt  => {
+                    let result = self.stack.pop();
+
+                    if let Err(EvaluationErr::StackUnderflow(_)) = result {
+                        return Ok(LetterValue::None);
+                    } else {
+                        return result;
+                    }
+                },
+                Opcode::Const => {
                     let constant_index = self.byte_code[ic];
                     let constant = &self.constant_pool[constant_index as usize];
 
                     self.stack.push(&constant)?;
                     ic += 1;
                 },
-                OP_ADD  => {
+                Opcode::Add  => {
                     let (v1, v2) = self.pop_binop()?;
 
                     if let Some(n1) = as_lnumber(&v1) && let Some(n2) = as_lnumber(&v2) {
@@ -61,10 +71,10 @@ impl Evaluator {
                         return Err(EvaluationErr::InvalidBinaryOperands(v1, v2))
                     }
                 }
-                OP_SUB  => { self.eval_numbers(|op1, op2| op1 - op2)?; }
-                OP_MULT => { self.eval_numbers(|op1, op2| op1 * op2)?; }
-                OP_DIV  => { self.eval_numbers(|op1, op2| op1 / op2)?; }
-                OP_COMPARE => {
+                Opcode::Sub  => { self.eval_numbers(|op1, op2| op1 - op2)?; }
+                Opcode::Mult => { self.eval_numbers(|op1, op2| op1 * op2)?; }
+                Opcode::Div  => { self.eval_numbers(|op1, op2| op1 / op2)?; }
+                Opcode::Compare => {
                     let comp_opcode = self.byte_code[ic];
                     let Ok(comparison_op) = LetterComparison::try_from(comp_opcode) else {
                         return Err(EvaluationErr::InvalidComparisonOpcode(comp_opcode));
@@ -83,7 +93,20 @@ impl Evaluator {
 
                     ic += 1;
                 }
-                _ => return Err(EvaluationErr::InvalidOpCode(opcode)),
+                Opcode::JumpIfFalse => {
+                    let Some(cond) = self.stack.pop()?.as_lbool() else {
+                        return Err(EvaluationErr::NotABool);
+                    };
+
+                    if !cond {
+                        ic = self.byte_code[ic] as usize;
+                    } else {
+                        ic += 1;
+                    }
+                }
+                Opcode::Jump => {
+                    ic = self.byte_code[ic] as usize;
+                }
             }
         };
     }

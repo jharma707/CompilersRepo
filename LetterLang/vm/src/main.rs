@@ -35,10 +35,11 @@ fn main() {
         Ok(LetterValue::Number(i)) => println!("{i}"),
         Ok(LetterValue::Boolean(b)) => println!("{b}"),
         Ok(LetterValue::Object(o)) => println!("{}", *o),
-        Ok(LetterValue::None) => println!("None"),
+        Ok(LetterValue::None) => print!(""),
         Err(StackOverflow(msg)) | Err(StackUnderflow(msg)) => panic!("{msg}"),
-        Err(InvalidOpCode(opcode)) => panic!("Invalid opcode {}", opcode),
+        Err(InvalidOpcode(opcode)) => panic!("Invalid opcode {}", opcode),
         Err(InvalidBinaryOperands(op1, op2)) => panic!("Invalid binary operands {:?} and {:?}", op1, op2),
         Err(InvalidComparisonOpcode(opcode)) => panic!("Unknown comparison opcode {}", opcode),
+        Err(NotABool) => panic!("Not a boolean"),
     }
 }

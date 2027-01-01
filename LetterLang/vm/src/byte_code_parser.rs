@@ -24,7 +24,9 @@ pub fn parse_byte_code(bc_str: &str) -> Option<ByteCodeData> {
         let trimmed_line = line.trim_start();
 
         if parsing_byte_code {
-            let opcode = name_to_opcode(trimmed_line).unwrap_or_else(|| trimmed_line.parse::<u8>().unwrap());
+            let opcode = name_to_opcode(trimmed_line)
+                .map(|oc| oc as u8)
+                .unwrap_or_else(|| trimmed_line.parse::<u8>().unwrap());
             byte_code.push(opcode);
         } else {
             let letter_value = to_letter_value(trimmed_line.split(':').skip(1).next().unwrap()).unwrap();

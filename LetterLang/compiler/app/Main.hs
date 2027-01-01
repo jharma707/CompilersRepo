@@ -2,18 +2,21 @@
 
 module Main (main) where
 
-import Control.Arrow
-import Data.Function
-import Parser
--- import Printers.SExpr
-import Backend.LetterVm
-import TextShow
 import qualified Data.Text as T
 import qualified Data.Text.IO as TIO
 import qualified TextBuilder as TB
 
+import Parser
+import Backend.ByteCode
+import Backend.LetterVm
+-- import Printers.SExpr
+
+import Control.Arrow
+import Data.Function
+import TextShow
+
 main :: IO ()
-main = case parseLetter "\"compare\" >= \"compare\";" of
+main = case parseLetter "if (3 == 4) { 4; }" of
          (Left err) -> print err
          (Right res) -> TIO.putStr $ emitCode $ astToByteCode res []
 
@@ -22,7 +25,7 @@ emitCode bcd = TB.toText $
      TB.text "constants:\n"
   <> formatConstants (constants bcd)
   <> TB.text "\n\ncode:\n"
-  <> TB.intercalateMap newline (toBuilder >>> (indent <>)) (byteCode bcd)
+  <> TB.intercalateMap newline (op >>> toBuilder >>> (indent <>)) (byteCode bcd)
   <> newline
 
 formatConstants :: ConstantPool -> TB.TextBuilder

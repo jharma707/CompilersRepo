@@ -4,7 +4,8 @@ use crate::letter_value::LetterValue;
 pub enum EvaluationErr {
     StackOverflow(&'static str),
     StackUnderflow(&'static str),
-    InvalidOpCode(u8),
+    InvalidOpcode(u8),
     InvalidBinaryOperands(LetterValue, LetterValue),
     InvalidComparisonOpcode(u8),
+    NotABool,
 }
