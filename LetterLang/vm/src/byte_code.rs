@@ -27,7 +27,7 @@ pub fn name_to_opcode(name: &str) -> Option<Opcode> {
     }
 }
 
-pub fn u8_to_opcode(v: u8) -> Option<Opcode> {
+pub fn u8_to_opcode(v: &u8) -> Option<Opcode> {
     match v {
         0 => Some(Opcode::Halt),
         1 => Some(Opcode::Const),

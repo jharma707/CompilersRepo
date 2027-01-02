@@ -4,8 +4,8 @@ use std::array::TryFromSliceError;
 use std::str::from_utf8;
 
 #[derive(Debug)]
-pub struct ByteCodeData {
-    pub byte_code: Vec<u8>,
+pub struct ByteCodeData<'a> {
+    pub byte_code: Vec<&'a u8>,
     pub constants: Vec<LetterValue>,
 }
 
@@ -15,7 +15,7 @@ enum TypeTag {
     Str,
 }
 
-pub fn parse_byte_code(byte_code: &Vec<u8>) -> Option<ByteCodeData> {
+pub fn parse_byte_code<'a>(byte_code: &'a Vec<u8>) -> Option<ByteCodeData<'a>> {
     let mut i = 1;
 
     let constants_section_size = byte_code[0];
@@ -49,14 +49,7 @@ pub fn parse_byte_code(byte_code: &Vec<u8>) -> Option<ByteCodeData> {
 
     let opcodes_section_size = byte_code[i]; i += 1;
     let end_opcodes_section  = i + (opcodes_section_size as usize);
-    let mut opcodes: Vec<u8> = Vec::with_capacity(opcodes_section_size as usize);
-
-    // parse opcodes section
-    loop {
-        if i == end_opcodes_section { break; }
-        opcodes.push(byte_code[i]);
-        i += 1;
-    }
+    let opcodes: Vec<&u8> = byte_code[i..end_opcodes_section].iter().collect();
 
     Some(ByteCodeData { byte_code: opcodes, constants })
 }

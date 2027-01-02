@@ -17,7 +17,7 @@ import Control.Arrow
 import Data.Int
 
 main :: IO ()
-main = case parseLetter "if (\"hello\" == \"helloWorld\") { 4; }" of
+main = case parseLetter "if (\"hello\" == \"hello\") { 4; }" of
          (Left err) -> print err
          (Right res) -> emitCode $ VM.astToByteCode res []
 

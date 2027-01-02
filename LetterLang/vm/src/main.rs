@@ -21,8 +21,8 @@ fn main() -> io::Result<()> {
         panic!("Argument to VM must contain a file to execute.");
     }
 
-    let byte_code_file = &args[1];
-    let byte_code_data = parse_byte_code(&fs::read(byte_code_file)?).unwrap();
+    let byte_code_file: Vec<u8> = fs::read(&args[1])?;
+    let byte_code_data = parse_byte_code(&byte_code_file).unwrap();
 
     let mut evaluator = Evaluator {
         byte_code: byte_code_data.byte_code,

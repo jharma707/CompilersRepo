@@ -6,8 +6,8 @@ use crate::byte_code::*;
 use std::collections::HashMap;
 use std::sync::{LazyLock, Arc};
 
-pub struct Evaluator {
-    pub byte_code: Vec<u8>,
+pub struct Evaluator<'a> {
+    pub byte_code: Vec<&'a u8>,
     pub constant_pool: Vec<LetterValue>,
     pub stack: LetterStack,
 }
@@ -28,7 +28,7 @@ fn make_ops_map<T: PartialOrd>() -> HashMap<LetterComparison, CmpFn<T>> {
 static COMPARISON_FUNCTIONS_I64: LazyLock<HashMap<LetterComparison, CmpFn<i64>>> = LazyLock::new(make_ops_map);
 static COMPARISON_FUNCTIONS_STR: LazyLock<HashMap<LetterComparison, CmpFn<Arc<str>>>> = LazyLock::new(make_ops_map);
 
-impl Evaluator {
+impl<'a> Evaluator<'a> {
     pub fn eval(&mut self) -> Result<LetterValue, EvaluationErr> {
         if self.byte_code.is_empty() { return Ok(LetterValue::None) }
 
@@ -36,9 +36,9 @@ impl Evaluator {
         let mut ic = 0;
 
         loop {
-            let opcode: u8 = self.byte_code[ic];
+            let opcode: &u8 = self.byte_code[ic];
             let Some(opcode) = u8_to_opcode(opcode) else {
-                return Err(EvaluationErr::InvalidOpcode(opcode));
+                return Err(EvaluationErr::InvalidOpcode(*opcode));
             };
             dbg!(&opcode);
 
@@ -55,7 +55,7 @@ impl Evaluator {
                 },
                 Opcode::Const => {
                     let constant_index = self.byte_code[ic];
-                    let constant = &self.constant_pool[constant_index as usize];
+                    let constant = &self.constant_pool[*constant_index as usize];
 
                     self.stack.push(&constant)?;
                     ic += 1;
@@ -76,8 +76,8 @@ impl Evaluator {
                 Opcode::Div  => { self.eval_numbers(|op1, op2| op1 / op2)?; }
                 Opcode::Compare => {
                     let comp_opcode = self.byte_code[ic];
-                    let Ok(comparison_op) = LetterComparison::try_from(comp_opcode) else {
-                        return Err(EvaluationErr::InvalidComparisonOpcode(comp_opcode));
+                    let Ok(comparison_op) = LetterComparison::try_from(*comp_opcode) else {
+                        return Err(EvaluationErr::InvalidComparisonOpcode(*comp_opcode));
                     };
                     let (v1, v2) = self.pop_binop()?;
 
@@ -99,13 +99,13 @@ impl Evaluator {
                     };
 
                     if !cond {
-                        ic = self.byte_code[ic] as usize;
+                        ic = *self.byte_code[ic] as usize;
                     } else {
                         ic += 1;
                     }
                 }
                 Opcode::Jump => {
-                    ic = self.byte_code[ic] as usize;
+                    ic = *self.byte_code[ic] as usize;
                 }
             }
         };
