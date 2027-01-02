@@ -25,7 +25,7 @@ fn make_ops_map<T: PartialOrd>() -> HashMap<LetterComparison, CmpFn<T>> {
     ])
 }
 
-static COMPARISON_FUNCTIONS_I32: LazyLock<HashMap<LetterComparison, CmpFn<i32>>> = LazyLock::new(make_ops_map);
+static COMPARISON_FUNCTIONS_I64: LazyLock<HashMap<LetterComparison, CmpFn<i64>>> = LazyLock::new(make_ops_map);
 static COMPARISON_FUNCTIONS_STR: LazyLock<HashMap<LetterComparison, CmpFn<Arc<str>>>> = LazyLock::new(make_ops_map);
 
 impl Evaluator {
@@ -82,7 +82,7 @@ impl Evaluator {
                     let (v1, v2) = self.pop_binop()?;
 
                     if let Some(n1) = as_lnumber(&v1) && let Some(n2) = as_lnumber(&v2) {
-                        let comparison_function = COMPARISON_FUNCTIONS_I32.get(&comparison_op).unwrap();
+                        let comparison_function = COMPARISON_FUNCTIONS_I64.get(&comparison_op).unwrap();
                         self.binary_op_relation(&n1, &n2, comparison_function)?;
                     } else if let Some(s1) = as_lstring(&v1) && let Some(s2) = as_lstring(&v2) {
                         let comparison_function = COMPARISON_FUNCTIONS_STR.get(&comparison_op).unwrap();
@@ -111,8 +111,8 @@ impl Evaluator {
         };
     }
 
-    fn binary_op_number<F>(&mut self, v1: i32, v2: i32, f: F) -> Result<LetterValue, EvaluationErr>
-        where F: FnOnce(i32, i32) -> i32
+    fn binary_op_number<F>(&mut self, v1: i64, v2: i64, f: F) -> Result<LetterValue, EvaluationErr>
+        where F: FnOnce(i64, i64) -> i64
     {
         let result = LetterValue::Number(f(v1, v2));
         self.stack.push(&result)?;
@@ -126,7 +126,7 @@ impl Evaluator {
     }
 
     fn eval_numbers<F>(&mut self, f: F) -> Result<LetterValue, EvaluationErr>
-        where F: FnOnce(i32, i32) -> i32
+        where F: FnOnce(i64, i64) -> i64
     {
         let (v1, v2) = self.pop_binop()?;
 

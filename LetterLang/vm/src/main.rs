@@ -13,16 +13,16 @@ use self::eval_err::EvaluationErr::*;
 
 use std::env;
 use std::fs;
+use std::io;
 
-fn main() {
+fn main() -> io::Result<()> {
     let args: Vec<String> = env::args().collect();
     if args.len() != 2 {
         panic!("Argument to VM must contain a file to execute.");
     }
 
     let byte_code_file = &args[1];
-    let byte_code_data = parse_byte_code(&fs::read_to_string(byte_code_file).expect("Could not open file."))
-        .unwrap();
+    let byte_code_data = parse_byte_code(&fs::read(byte_code_file)?).unwrap();
 
     let mut evaluator = Evaluator {
         byte_code: byte_code_data.byte_code,
@@ -42,4 +42,6 @@ fn main() {
         Err(InvalidComparisonOpcode(opcode)) => panic!("Unknown comparison opcode {}", opcode),
         Err(NotABool) => panic!("Not a boolean"),
     }
+
+    Ok(())
 }

@@ -5,7 +5,7 @@ use std::fmt;
 pub enum LetterValue {
     #[default]
     None,
-    Number(i32), // TODO: make this a mathematical integer as parsed by the Haskell frontend
+    Number(i64),
     Boolean(bool),
     Object(Box<LetterObject>),
 }
@@ -52,18 +52,6 @@ impl TryFrom<u8> for LetterComparison {
 
 // --------- helpers ---------
 
-pub fn to_letter_value(s: &str) -> Option<LetterValue> {
-    if let Ok(num) = s.parse::<i32>() {
-        Some(LetterValue::Number(num))
-    } else if s.starts_with("\"") && s.ends_with("\"") {
-        Some(letter_string_value(s.strip_prefix("\"").unwrap().strip_suffix("\"").unwrap()))
-    } else if let Ok(b) = s.parse::<bool>() {
-        Some(LetterValue::Boolean(b))
-    } else {
-        None
-    }
-}
-
 pub fn letter_string(s: &str) -> LetterObject {
     LetterObject::LString(Arc::from(s))
 }
@@ -85,7 +73,7 @@ pub fn as_lstring(v: &LetterValue) -> Option<&Arc<str>> {
     }
 }
 
-pub fn as_lnumber(v: &LetterValue) -> Option<i32> {
+pub fn as_lnumber(v: &LetterValue) -> Option<i64> {
     if let LetterValue::Number(i) = v {
         Some(*i)
     } else {

@@ -8,8 +8,8 @@ pub enum Opcode {
     Mult,
     Div,
     Compare,
-    Jump,
     JumpIfFalse,
+    Jump,
 }
 
 pub fn name_to_opcode(name: &str) -> Option<Opcode> {
@@ -36,8 +36,8 @@ pub fn u8_to_opcode(v: u8) -> Option<Opcode> {
         4 => Some(Opcode::Mult),
         5 => Some(Opcode::Div),
         6 => Some(Opcode::Compare),
-        7 => Some(Opcode::Jump),
-        8 => Some(Opcode::JumpIfFalse),
+        7 => Some(Opcode::JumpIfFalse),
+        8 => Some(Opcode::Jump),
         _ => None,
     }
 }

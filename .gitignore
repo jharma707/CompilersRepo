@@ -3,4 +3,4 @@ dist-newstyle
 main
 target/
 tags
-*.li
+*.letc

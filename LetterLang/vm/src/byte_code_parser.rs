@@ -1,5 +1,7 @@
-use crate::letter_value::{LetterValue, to_letter_value};
-use crate::byte_code::*;
+use crate::letter_value::{LetterValue, letter_string_value};
+
+use std::array::TryFromSliceError;
+use std::str::from_utf8;
 
 #[derive(Debug)]
 pub struct ByteCodeData {
@@ -7,32 +9,72 @@ pub struct ByteCodeData {
     pub constants: Vec<LetterValue>,
 }
 
-pub fn parse_byte_code(bc_str: &str) -> Option<ByteCodeData> {
+#[repr(u8)]
+enum TypeTag {
+    Number,
+    Str,
+}
+
+pub fn parse_byte_code(byte_code: &Vec<u8>) -> Option<ByteCodeData> {
+    let mut i = 1;
+
+    let constants_section_size = byte_code[0];
+    let end_constants_section = 1 + (constants_section_size as usize);
     let mut constants: Vec<LetterValue> = vec![];
-    let mut byte_code: Vec<u8> = vec![];
-    let mut parsing_byte_code = false;
 
-    for line in bc_str.lines() {
-        if line == "constants:" || line == "" {
-            continue;
-        }
-        if line == "code:" {
-            parsing_byte_code = true;
-            continue;
-        }
+    // parse constants section
+    loop {
+        if i == end_constants_section { break; }
 
-        let trimmed_line = line.trim_start();
+        let type_tag = byte_code[i]; i += 1;
 
-        if parsing_byte_code {
-            let opcode = name_to_opcode(trimmed_line)
-                .map(|oc| oc as u8)
-                .unwrap_or_else(|| trimmed_line.parse::<u8>().unwrap());
-            byte_code.push(opcode);
-        } else {
-            let letter_value = to_letter_value(trimmed_line.split(':').skip(1).next().unwrap()).unwrap();
-            constants.push(letter_value);
+        match type_tag_to_type(type_tag)? {
+            TypeTag::Number => {
+                let number_bytes = &byte_code[i..(i + 8)];
+                let Ok(letter_number) = to_i64(number_bytes) else { return None; };
+
+                constants.push(LetterValue::Number(letter_number));
+                i += 8;
+            }
+            TypeTag::Str => {
+                let Ok(str_size) = to_u64(&byte_code[i..(i + 8)]) else { return None; };
+                i += 8;
+
+                let Ok(letter_str) = from_utf8(&byte_code[i..(i + (str_size as usize))]) else { return None; };
+                constants.push(letter_string_value(letter_str));
+                i += str_size as usize;
+            }
         }
     }
 
-    Some(ByteCodeData { byte_code, constants })
+    let opcodes_section_size = byte_code[i]; i += 1;
+    let end_opcodes_section  = i + (opcodes_section_size as usize);
+    let mut opcodes: Vec<u8> = Vec::with_capacity(opcodes_section_size as usize);
+
+    // parse opcodes section
+    loop {
+        if i == end_opcodes_section { break; }
+        opcodes.push(byte_code[i]);
+        i += 1;
+    }
+
+    Some(ByteCodeData { byte_code: opcodes, constants })
+}
+
+fn to_i64(bytes: &[u8]) -> Result<i64, TryFromSliceError> {
+    let bytes: [u8; 8] = bytes.try_into()?;
+    Ok(i64::from_be_bytes(bytes))
+}
+
+fn to_u64(bytes: &[u8]) -> Result<u64, TryFromSliceError> {
+    let bytes: [u8; 8] = bytes.try_into()?;
+    Ok(u64::from_be_bytes(bytes))
+}
+
+fn type_tag_to_type(tag: u8) -> Option<TypeTag> {
+    match tag {
+        1 => Some(TypeTag::Number),
+        2 => Some(TypeTag::Str),
+        _ => None,
+    }
 }
