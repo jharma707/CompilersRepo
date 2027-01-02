@@ -12,9 +12,10 @@ import Backend.LetterValue
 import Control.Arrow
 import Data.Tuple
 import Data.Maybe
+import Data.Word (Word8)
 
 type Env = [(T.Text, LetterValue)]
-type ConstantPool = [(Int, LetterValue)]
+type ConstantPool = [(Word8, LetterValue)]
 
 data ByteCodeData = ByteCodeData
   { constants :: ConstantPool
@@ -50,7 +51,7 @@ astToByteCode ast env = reverseBcd $ compile ast env $ emptyBcd where
        { byteCode = patchJumpAddrs [(jumpAddr',jumpDest'),(jumpAddr,jumpDest)] (byteCode bcd''') }
   compile _ _ bcd = bcd
 
-findConstant :: LetterValue -> ConstantPool -> Maybe Int
+findConstant :: LetterValue -> ConstantPool -> Maybe Word8
 findConstant v = fmap swap >>> lookup v
 
 addConstant :: LetterValue -> ConstantPool -> ConstantPool
@@ -69,23 +70,23 @@ reverseBcd bcd = ByteCodeData
 withBinOp :: BinaryOp -> ByteCodeData -> ByteCodeData
 withBinOp op = addInstrs (binaryOpToByteCode op)
 
-addInstrs :: [ByteCodeOp] -> ByteCodeData -> ByteCodeData
+addInstrs :: [Opcode] -> ByteCodeData -> ByteCodeData
 addInstrs ops bcd@(ByteCodeData { constants = _, byteCode = [] }) =
   bcd { byteCode = reverse $ zipWith ByteCodeInstr ops [0..] }
 addInstrs ops bcd@(ByteCodeData { constants = _, byteCode = bc@(x:_) }) =
   bcd { byteCode = (reverse $ zipWith ByteCodeInstr ops [(addr x + 1)..]) ++ bc }
 
-binaryOpToByteCode :: BinaryOp -> [ByteCodeOp]
+binaryOpToByteCode :: BinaryOp -> [Opcode]
 binaryOpToByteCode Plus      = [Add]
 binaryOpToByteCode Minus     = [Sub]
 binaryOpToByteCode Multiply  = [Mult]
 binaryOpToByteCode Divide    = [Div]
-binaryOpToByteCode Greater   = [Compare, CompareOp 0]
-binaryOpToByteCode Less      = [Compare, CompareOp 1]
-binaryOpToByteCode LessEq    = [Compare, CompareOp 2]
-binaryOpToByteCode GreaterEq = [Compare, CompareOp 3]
-binaryOpToByteCode Equality  = [Compare, CompareOp 4]
-binaryOpToByteCode NotEqual  = [Compare, CompareOp 5]
+binaryOpToByteCode Greater   = [Compare, CompareOp 0x00]
+binaryOpToByteCode Less      = [Compare, CompareOp 0x01]
+binaryOpToByteCode LessEq    = [Compare, CompareOp 0x02]
+binaryOpToByteCode GreaterEq = [Compare, CompareOp 0x03]
+binaryOpToByteCode Equality  = [Compare, CompareOp 0x04]
+binaryOpToByteCode NotEqual  = [Compare, CompareOp 0x05]
 binaryOpToByteCode _         = error "Binary operator is not mapped to byte code"
 
 byteCodeWithVal :: LetterValue -> ByteCodeData -> ByteCodeData
@@ -99,7 +100,7 @@ byteCodeWithVal v bcd =
 -- invariants:
 -- * address pairs must be in descending order
 -- * input byte code must be in reverse order
-patchJumpAddrs :: [(Int, Int)] -> ByteCode -> ByteCode
+patchJumpAddrs :: [(Word8, Word8)] -> ByteCode -> ByteCode
 patchJumpAddrs addrPairs@((ja,d):ps) (bci:bcis)
  | addr bci == ja = (bci { op = JumpAddr d }) : patchJumpAddrs ps bcis
  | otherwise      = bci : patchJumpAddrs addrPairs bcis

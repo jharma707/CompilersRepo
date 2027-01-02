@@ -6,7 +6,7 @@ import qualified Data.Text as T
 import TextShow
 
 data LetterValue
-  = VNum    Integer
+  = VNum    Int
   | VString T.Text
   | VBool   Bool
   | VNone

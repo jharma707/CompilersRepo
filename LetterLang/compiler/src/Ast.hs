@@ -4,7 +4,7 @@ import Data.Text
 
 data LetterAst
   = LetterProgram             LetterAst
-  | LetterNumber              Integer
+  | LetterNumber              Int
   | LetterString              Text
   | LetterBool                Bool
   | LetterNull

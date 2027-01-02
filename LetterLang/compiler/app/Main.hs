@@ -2,44 +2,50 @@
 
 module Main (main) where
 
-import qualified Data.Text as T
-import qualified Data.Text.IO as TIO
-import qualified TextBuilder as TB
+import qualified Data.ByteString as BS
+import qualified Data.ByteString.Builder as B
+import qualified Data.Text.Encoding as TE
 
 import Parser
 import Backend.ByteCode
-import Backend.LetterVm
--- import Printers.SExpr
+import Backend.LetterValue
+import qualified Backend.LetterVm as VM
+import Utils.Word8
 
 import Control.Arrow
-import Data.Function
-import TextShow
+import Data.Int
 
 main :: IO ()
 main = case parseLetter "if (3 == 4) { 4; }" of
          (Left err) -> print err
-         (Right res) -> TIO.putStr $ emitCode $ astToByteCode res []
+         (Right res) -> emitCode $ VM.astToByteCode res []
 
-emitCode :: ByteCodeData -> T.Text
-emitCode bcd = TB.toText $
-     TB.text "constants:\n"
-  <> formatConstants (constants bcd)
-  <> TB.text "\n\ncode:\n"
-  <> TB.intercalateMap newline (op >>> toBuilder >>> (indent <>)) (byteCode bcd)
-  <> newline
+emitCode :: VM.ByteCodeData -> IO ()
+emitCode bcd = do
+  let rawDataBuilder = encodeByteCodeData bcd
+  B.writeFile "main.letc" rawDataBuilder
 
-formatConstants :: ConstantPool -> TB.TextBuilder
-formatConstants = TB.intercalateMap newline constantline where
-  constantline c = indent <> (fst c & toBuilder) <> colon <> (snd c & toBuilder)
+encodeByteCodeData :: VM.ByteCodeData -> B.Builder
+encodeByteCodeData bcd =
+  let byteCode       = foldMap (B.word8 . toWord8 . op) (VM.byteCode bcd)
+      byteCodeHeader = sectionSize (toByteString byteCode)
 
-toBuilder :: (TextShow a) => a -> TB.TextBuilder
-toBuilder = showt >>> TB.text
+      -- TODO: only encode types that are encodable (VBool is not)
+      constants       = foldMap (encodeLetterValue . snd) (VM.constants bcd)
+      constantsHeader = sectionSize (toByteString constants)
+   in constantsHeader
+   <> constants
+   <> byteCodeHeader
+   <> byteCode
 
-indent :: TB.TextBuilder
-indent = TB.text "  "
+encodeLetterValue :: LetterValue -> B.Builder
+encodeLetterValue (VNum n)    = B.word8 (0x01) <> (B.int64BE (fromIntegral n :: Int64))
+encodeLetterValue (VString s) = B.word8 (0x02) <> (TE.encodeUtf8Builder s)
+encodeLetterValue (VBool b)   = TE.encodeUtf8Builder ""
+encodeLetterValue VNone       = TE.encodeUtf8Builder ""
 
-newline :: TB.TextBuilder
-newline = TB.text "\n"
+toByteString :: B.Builder -> BS.ByteString
+toByteString = B.toLazyByteString >>> BS.toStrict
 
-colon :: TB.TextBuilder
-colon = TB.text ":"
+sectionSize :: BS.ByteString -> B.Builder
+sectionSize = BS.length >>> fromIntegral >>> B.int8

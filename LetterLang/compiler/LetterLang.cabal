@@ -54,12 +54,14 @@ library
                     , Backend.LetterValue
                     , Backend.ByteCode
                     , Printers.SExpr
+                    , Utils.Word8
 
     build-depends:    base   >= 4.20.2.0
                     , parsec >= 3.1.18.0
                     , text >= 2.1.4
                     , text-show >= 3.11.4
                     , text-builder >= 1.0.0.6
+                    , bytestring >= 0.12.2.0
 
     default-language: GHC2024
 
@@ -103,6 +105,8 @@ executable LetterLang
         , text-show >= 3.11.4
         , text-builder >= 1.0.0.6
         , parsec >= 3.1.18.0
+        , formatting >= 7.2.0
+        , bytestring >= 0.12.2.0
         , LetterLang
 
     -- Directories containing source files.
